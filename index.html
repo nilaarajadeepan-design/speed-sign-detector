@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <title>Speed Sign Detector</title>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      text-align: center;
+      padding: 20px;
+    }
+    #webcam {
+      border: 2px solid black;
+      border-radius: 8px;
+      margin-top: 20px;
+    }
+    #label-container div {
+      font-size: 24px;
+      margin-top: 10px;
+      font-weight: bold;
+    }
+  </style>
+
+  <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@0.8/dist/teachablemachine-image.min.js"></script>
+</head>
+
+<body>
+  <h1>Speed Sign Detector</h1>
+  <button type="button" onclick="init()">Start Camera</button>
+
+  <div>
+    <video id="webcam" width="300" height="300" autoplay playsinline></video>
+  </div>
+
+  <div id="label-container"></div>
+
+  <script>
+    const MODEL_URL = "https://teachablemachine.withgoogle.com/models/kFNpXLOH4/";
+
+    let model, webcam, labelContainer, maxPredictions;
+
+    async function init() {
+      model = await tmImage.load(MODEL_URL + "model.json", MODEL_URL + "metadata.json");
+      maxPredictions = model.getTotalClasses();
+
+      const flip = true;
+      webcam = new tmImage.Webcam(300, 300, flip);
+      await webcam.setup();
+      await webcam.play();
+      window.requestAnimationFrame(loop);
+
+      document.getElementById("webcam").srcObject = webcam.webcam;
+      labelContainer = document.getElementById("label-container");
+      labelContainer.innerHTML = "<div>Loading...</div>";
+    }
+
+    async function loop() {
+      webcam.update();
+      await predict();
+      window.requestAnimationFrame(loop);
+    }
+
+    async function predict() {
+      const prediction = await model.predict(webcam.canvas);
+      let highest = prediction[0];
+
+      for (let p of prediction) {
+        if (p.probability > highest.probability) highest = p;
+      }
+
+      labelContainer.innerHTML = `<div>${highest.className} (${Math.round(highest.probability * 100)}%)</div>`;
+    }
+  </script>
+
+</body>
+</html>
